@@ -1,112 +1,92 @@
-# AI-Based-Network-IDS_ML-DL
+# AI-Based Network Intrusion Detection System
 
-AI-Based-Network-IDS_ML-DL is a project focused on building an intelligent **Network Intrusion Detection System (NIDS)** using **Machine Learning (ML)** and **Deep Learning (DL)** techniques. The goal of this project is to detect malicious network activities and classify different types of cyber attacks using well-known benchmark datasets.
+![Python](https://img.shields.io/badge/python-3-blue)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E)
+![TensorFlow](https://img.shields.io/badge/TensorFlow%20%2F%20Keras-FF6F00)
 
----
+Machine learning and deep learning models that classify network traffic as normal or malicious, trained on the NSL-KDD dataset. The project covers binary detection (normal vs attack) and multiclass classification of attack types.
 
-## Table of Contents
+## Contents
 
-- Introduction  
-- Dataset Overview  
-- Methodology  
-- Model Development  
-- Model Evaluation  
-- Results and Discussion  
-- Challenges and Limitations  
-- Conclusion  
-- License  
+- [Dataset](#dataset)
+- [Approach](#approach)
+- [Results](#results)
+- [Project structure](#project-structure)
+- [Running the project](#running-the-project)
+- [Limitations and next steps](#limitations-and-next-steps)
 
----
+## Dataset
 
-## Introduction
+[NSL-KDD](https://www.unb.ca/cic/datasets/nsl.html) is a cleaned version of KDD'99 with duplicate records removed, which gives a fairer evaluation. The files are in [`nsl-kdd/`](nsl-kdd/):
 
-With the rapid growth of network-based applications, cybersecurity threats have become more complex and frequent. Traditional intrusion detection systems often fail to detect advanced or unknown attacks.  
-This project leverages Machine Learning and Deep Learning approaches to build a robust and intelligent Network Intrusion Detection System capable of identifying both normal and malicious network traffic.
+| File | Use |
+| --- | --- |
+| `KDDTrain+.txt` | Training data |
+| `KDDTrain+_20Percent.txt` | 20% training subset |
+| `KDDTest+.txt` | Test data |
+| `KDDTest-21.txt` | Harder test subset |
 
----
+Each record has 41 features (connection, content and traffic statistics) and a label. Attacks fall into four groups: DoS, Probe, R2L and U2R.
 
-## Dataset Overview
+## Approach
 
-The project uses two widely recognized datasets for intrusion detection research:
+**Preprocessing**
+- One-hot encode the categorical columns (`protocol_type`, `service`, `flag`)
+- Scale numeric features (`StandardScaler` / `RobustScaler`)
+- PCA for dimensionality reduction where used
+- Train/test split with `train_test_split`
 
-### NSL-KDD Dataset
-NSL-KDD is an improved version of the KDD’99 dataset. It removes redundant records and provides a more balanced dataset, making evaluation more reliable and realistic.
+**Models**
 
-### UNSW-NB15 Dataset
-UNSW-NB15 is a modern dataset that includes contemporary normal activities and attack behaviors, allowing models to learn realistic and diverse intrusion patterns.
+| Type | Models |
+| --- | --- |
+| Machine learning | Logistic Regression, Gaussian Naive Bayes, Linear SVC, Decision Tree, Random Forest, KNN |
+| Deep learning | Dense network and 1D CNN (Keras) |
 
----
+## Results
 
-## Methodology
+### Binary classification (normal vs attack)
 
-### Data Preprocessing
-- Loading datasets using Python libraries such as Pandas and NumPy  
-- Removing irrelevant or redundant features  
-- Encoding categorical features  
-- Normalizing numerical data  
-- Splitting data into training and testing sets  
+Held-out split of `KDDTrain+`:
 
-### Feature Identification
-Features are categorized into:
-- Connection-based features  
-- Content-based features  
-- Traffic-based statistical features  
-- Label features (normal or attack)
+| Model | Accuracy | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- |
+| Logistic Regression | 87.37% | 83.06% | 91.81% | 87.22% |
+| Gaussian Naive Bayes | 91.91% | 92.95% | 89.56% | 91.22% |
+| Linear SVC | 96.86% | 97.77% | 95.48% | 96.62% |
+| Decision Tree | 99.81% | 99.79% | 99.81% | 99.80% |
+| Random Forest | **99.85%** | **99.92%** | 99.76% | **99.84%** |
+| CNN | 99.39% | 99.24% | 99.47% | 99.3% |
 
----
+### Multiclass classification
 
-## Model Development
+The CNN reaches **74.4% accuracy** on `KDDTest+`. The drop compared with the binary task comes from the separate test set, which contains attack types not seen in training, and from the very small number of R2L and U2R samples.
 
-### Machine Learning Models
-The following ML algorithms are implemented and evaluated:
-- Decision Tree  
-- Random Forest  
-- Support Vector Machine (SVM)  
-- K-Nearest Neighbors (KNN)  
-- Naive Bayes  
-- Logistic Regression  
+## Project structure
 
-### Deep Learning Models
-Deep Learning models are used to capture complex patterns in network traffic:
-- Convolutional Neural Network (CNN)  
-- Recurrent Neural Network (RNN) *(planned)*  
-- Long Short-Term Memory (LSTM) *(planned)*  
+```
+AI-Network-IDS/
+├── BinaryPrediction.ipynb      # Normal vs attack: preprocessing, ML models, CNN
+├── MulticlassPrediction.ipynb  # Attack category classification
+├── script.py                   # Preprocessing + Random Forest / Decision Tree pipeline
+└── nsl-kdd/                    # Dataset files
+```
 
----
+## Running the project
 
-## Model Evaluation
+```bash
+pip install pandas numpy scikit-learn tensorflow joblib rich matplotlib seaborn jupyter
+jupyter notebook BinaryPrediction.ipynb
+```
 
-### Binary Classification
-- Classifies traffic as **Normal** or **Attack**
-- Metrics used: Accuracy, Precision, Recall, F1-score
+Or run the script version:
 
-### Multiclass Classification
-- Classifies attacks into categories such as:
-  - DoS
-  - Probe
-  - R2L
-  - U2R
-- Evaluation using confusion matrix and classification report
+```bash
+python script.py
+```
 
----
+## Limitations and next steps
 
-## Results and Discussion
-
-The experimental results compare different ML and DL models to identify the best-performing algorithms. The analysis highlights trade-offs between accuracy, computational complexity, and scalability.
-
----
-
-## Challenges and Limitations
-
-- Deep learning models require more computational resources  
-- Dataset imbalance can affect model performance  
-- Some deep learning implementations are still under development  
-
----
-
-## Conclusion
-
-This project demonstrates the effectiveness of Machine Learning and Deep Learning techniques in improving network intrusion detection. With further optimization and real-time deployment, the system can serve as a strong foundation for intelligent cybersecurity solutions.
-
----
-
+- Binary scores come from a split of the training file, so they are higher than what you'd expect on unseen traffic. `KDDTest+` is the more realistic benchmark.
+- Class imbalance hurts the rare attack types (R2L, U2R). Next step: class weights or oversampling.
+- Planned: LSTM/RNN models, evaluation on the UNSW-NB15 dataset, and a small service for scoring live traffic.
